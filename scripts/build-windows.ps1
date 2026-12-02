@@ -77,6 +77,10 @@ Push-Location $resources
 try { Invoke-Checked 'Compiling the resources' { llvm-rc /nologo /fo app.res app.rc } } finally { Pop-Location }
 $res = Join-Path $resources 'app.res'
 
+# SwiftPM does not see the resource file change (a new VERSION), so without this an otherwise
+# unchanged build keeps the old exe with the old version in it.
+$oldExe = Join-Path (swift build -c $Configuration --show-bin-path | Select-Object -Last 1).Trim() 'SubieScope.exe'
+if (Test-Path $oldExe) { Remove-Item -Force $oldExe }
 Invoke-Checked 'Building SubieScope' { swift build -c $Configuration --product SubieScope -Xlinker $res }
 Invoke-Checked 'Building subiescope-cli' { swift build -c $Configuration --product subiescope-cli }
 $bin = (swift build -c $Configuration --show-bin-path | Select-Object -Last 1).Trim()
@@ -85,6 +89,15 @@ $app = Join-Path $root 'build\SubieScope'
 if (Test-Path $app) { Remove-Item -Recurse -Force $app }
 New-Item -ItemType Directory -Force $app | Out-Null
 Copy-Item (Join-Path $bin 'SubieScope.exe'), (Join-Path $bin 'subiescope-cli.exe') $app
+if ($Configuration -eq 'release') {
+    # Swift leaves about 10 MB of DWARF debug sections (.debug_info and friends) in a release exe.
+    # Nothing reads them at run time, they are rare in Windows programs, and they helped antivirus
+    # engines guess that SubieScope.exe was malware (Gen:Variant.Lazy, 0.7.0). Strip them and the
+    # symbol table; the Swift metadata sections (.sw5*) stay, the program needs those.
+    foreach ($exe in 'SubieScope.exe', 'subiescope-cli.exe') {
+        Invoke-Checked "Stripping $exe" { llvm-strip --strip-all (Join-Path $app $exe) }
+    }
+}
 foreach ($bundle in 'SubieScope_SSMKit', 'SubieScope_SubieScope') {
     # The name of the folder SwiftPM puts a target's resources in differs between its versions.
     $source = @("$bundle.bundle", "$bundle.resources") | ForEach-Object { Join-Path $bin $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
