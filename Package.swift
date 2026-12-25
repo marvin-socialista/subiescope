@@ -43,7 +43,7 @@ let package = Package(
         .target(
             name: "SSMKit",
             dependencies: ["CSerial"],
-            resources: [.copy("Resources/Definitions"), .copy("Resources/TroubleCodes"), .copy("Resources/ExtendedPIDs"), .copy("Resources/Kernels"), .copy("Resources/Cars")],
+            resources: [.copy("Resources/Definitions"), .copy("Resources/TroubleCodes"), .copy("Resources/ExtendedPIDs"), .copy("Resources/Kernels"), .copy("Resources/Cars"), .copy("Resources/Gauges")],
             linkerSettings: [.linkedFramework("IOKit", .when(platforms: [.macOS]))]
         ),
         .executableTarget(

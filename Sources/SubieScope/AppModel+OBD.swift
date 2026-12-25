@@ -214,6 +214,7 @@ extension AppModel {
             log("Adapter \(info.adapter), protocol \(info.protocolName.isEmpty ? "unknown" : info.protocolName), \(info.supportedPIDs.count) values supported")
             applyOBDParameters()
             connection = .connected
+            if gaugeOptions.sweep { needleSweeps += 1 }
             resetLive()
             startWideband()
             startPolling()

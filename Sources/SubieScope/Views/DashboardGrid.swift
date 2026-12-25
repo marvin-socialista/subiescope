@@ -81,7 +81,47 @@ struct GaugeTile: View {
         let value = model.latest[parameter.id]
         let extremes = model.extremes[parameter.id]
         let range = GaugeRange.for(parameter: parameter, conversion: conversion, extremes: extremes)
-        let tint = GaugeRange.tint(parameter: parameter, value: value)
+        let look = model.gaugeOptions
+        let realistic = look.look != .classic
+        let status = GaugeRange.tint(parameter: parameter, value: value)
+        // Bars and graphs next to the dials take their colours, unless there is something to warn about. That is
+        // yellow here: orange is what some looks print in.
+        let tint = !realistic ? status : status == .scopeBlue ? Color(dial: DialFace.fill(look)) : status == .orange ? Color(dial: "#ffd21f") : status
+        if parameter.kind != .switchBit, config.style == .dial,
+           let dial = model.dial(name: parameter.displayName, units: conversion?.displayUnits ?? "", range: range) {
+            dialTile(dial, conversion: conversion, value: value, extremes: extremes, warns: status == .red || status == .orange)
+        } else {
+            card(conversion: conversion, value: value, extremes: extremes, range: range, tint: tint)
+                .foregroundStyle(realistic ? Color(dial: DialFace.print(look)) : .primary)
+                .background(realistic ? AnyShapeStyle(Color.black.opacity(0.66)) : AnyShapeStyle(.background.secondary), in: RoundedRectangle(cornerRadius: realistic ? 10 : 14))
+                .overlay(RoundedRectangle(cornerRadius: realistic ? 10 : 14).strokeBorder(realistic ? AnyShapeStyle(.white.opacity(0.07)) : AnyShapeStyle(.separator.opacity(0.5))))
+        }
+    }
+
+    /// A dial fills its tile. The lowest and highest value stand in the corners it leaves free.
+    private func dialTile(_ dial: Dial, conversion: Conversion?, value: Double?, extremes: ClosedRange<Double>?, warns: Bool) -> some View {
+        DialView(dial: dial, value: value, text: value.map { conversion?.formatted($0) ?? String(format: "%.2f", $0) } ?? "–",
+                 peak: model.gaugeOptions.peaks ? extremes : nil,
+                 warns: warns || dial.scale.redFrom.map { (value ?? -.infinity) >= $0 } ?? false, sweeps: model.needleSweeps)
+            .padding(4)
+            .overlay(alignment: .bottom) {
+                HStack(alignment: .bottom) {
+                    Text("min\n\(extremes.map { conversion?.formatted($0.lowerBound) ?? "" } ?? "–")")
+                    Spacer()
+                    Text("max\n\(extremes.map { conversion?.formatted($0.upperBound) ?? "" } ?? "–")").multilineTextAlignment(.trailing)
+                }
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.white.opacity(0.62))
+                .shadow(color: .black, radius: 2)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { model.resetExtremes(for: parameter.id) }
+            .help(parameter.name + (parameter.description.isEmpty ? "" : "\n" + parameter.description) + "\nDouble-click to reset min/max")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(parameter.displayName) \(value.map { conversion?.formatted($0) ?? "" } ?? "no value") \(conversion?.displayUnits ?? "")")
+    }
+
+    private func card(conversion: Conversion?, value: Double?, extremes: ClosedRange<Double>?, range: ClosedRange<Double>, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(parameter.displayName)
                 .font(config.size == .large ? .title3.weight(.medium) : .callout.weight(.medium))
@@ -145,8 +185,6 @@ struct GaugeTile: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.5)))
     }
 }
 

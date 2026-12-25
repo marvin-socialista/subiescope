@@ -8,6 +8,7 @@ extension Bridge {
     func registerAll() {
         registerApp()
         registerDashboard()
+        registerGauges()
         registerLogger()
         registerCodes()
         registerRecipes()

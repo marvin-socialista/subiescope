@@ -87,6 +87,9 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .tabItem { Label("General", systemImage: "gearshape") }
 
+            ScrollView { GaugeLookView().padding(20) }
+                .tabItem { Label("Gauges", systemImage: "gauge.with.dots.needle.33percent") }
+
             Form {
                 Toggle("Log an AEM wideband gauge (experimental)", isOn: $model.widebandOn)
                 Text("Reads a separate AEM wideband air/fuel gauge through its serial output and adds it to the Dashboard, the Logger and your recorded logs, next to the values from the car. For the X-Series (30-0300) and the UEGO gauges (30-4100, 30-4110), set to AFR or lambda. Not tested with a real gauge yet.")

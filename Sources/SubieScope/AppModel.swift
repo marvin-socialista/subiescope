@@ -278,6 +278,16 @@ final class AppModel {
             selectionChanged()
         }
     }
+    /// How the dials look. `-gaugeLook white` among the app's arguments sets the look for one run (screenshots).
+    var gaugeOptions = AppModel.savedGaugeOptions() {
+        didSet {
+            guard let data = try? JSONEncoder().encode(gaugeOptions) else { return }
+            UserDefaults.standard.set(data, forKey: "gaugeOptions")
+        }
+    }
+    /// Goes up when the needles should run to the end of their scale and back.
+    var needleSweeps = 0
+
     /// Style and size per dashboard gauge, keyed by parameter ID.
     var tileConfigs: [String: TileConfig] = [:] {
         didSet {
@@ -762,6 +772,7 @@ final class AppModel {
             applyDefinitions()
             remapSelections()
             connection = .connected
+            if gaugeOptions.sweep { needleSweeps += 1 }
             resetLive()
             startWideband()
             startPolling()

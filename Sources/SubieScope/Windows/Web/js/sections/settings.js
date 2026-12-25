@@ -1,9 +1,10 @@
 // Settings, and what comes with it: the About tab, the "new version" sheet and the question after a
-// crash. The Mac app has Settings as a window of its own with the same four tabs (SettingsView.swift);
+// crash. The Mac app has Settings as a window of its own with the same tabs (SettingsView.swift);
 // what the Mac keeps in its menu bar about the app itself is on the About tab here, because a
 // Windows app has no menu bar. The state comes from Bridge+Settings.swift.
 import { useEffect, useState } from '../../vendor/preact-htm.js';
 import { peek, send, useSlice } from '../bridge.js';
+import { GaugeLookChooser } from '../dials.js';
 import { html, cls, Icon, Button, Select, Segmented, Sheet, Alert, Link, Spinner } from '../ui.js';
 
 // The app's icon
@@ -236,6 +237,7 @@ function AboutTab() {
 
 const tabs = [
   { id: 'general', label: 'General', icon: 'settings' },
+  { id: 'gauges', label: 'Gauges', icon: 'gauge' },
   { id: 'wideband', label: 'Wideband', icon: 'gauge' },
   { id: 'definitions', label: 'Definitions', icon: 'file-text' },
   { id: 'about', label: 'About', icon: 'info' },
@@ -266,6 +268,7 @@ export function Settings({ onClose }) {
     </div>
     <div class="settings-body" key=${tab}>
       ${tab === 'general' ? html`<${General} settings=${settings} computer=${app.computer} />`
+        : tab === 'gauges' ? html`<${GaugeLookChooser} />`
         : tab === 'wideband' ? html`<${Wideband} />`
         : tab === 'definitions' ? html`<${Definitions} />`
         : html`<${AboutTab} />`}

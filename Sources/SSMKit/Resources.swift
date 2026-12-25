@@ -34,6 +34,11 @@ enum SSMResources {
         bundle?.url(forResource: name, withExtension: nil, subdirectory: "Definitions")
     }
 
+    /// The dashboard's fonts and textures.
+    static func url(forGauges name: String) -> URL? {
+        bundle?.url(forResource: name, withExtension: nil, subdirectory: "Gauges")
+    }
+
     static func url(forTroubleCodes name: String) -> URL? {
         bundle?.url(forResource: name, withExtension: "json", subdirectory: "TroubleCodes")
     }

@@ -3,7 +3,9 @@ import SwiftUI
 
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var systemScheme
     @State private var showingPicker = false
+    @State private var showingLook = false
     @State private var dragging: String?
 
     var body: some View {
@@ -36,6 +38,9 @@ struct DashboardView: View {
                             .font(.callout)
                     }
                 }
+                if model.gaugeOptions.shiftLights {
+                    ShiftLightRow(rpm: model.engineSpeed, redline: model.gaugeOptions.redline)
+                }
                 DashboardGridLayout {
                     ForEach(model.visibleDashboardIDs, id: \.self) { id in
                         if let parameter = model.parametersByID[id] {
@@ -67,8 +72,17 @@ struct DashboardView: View {
             }
             .padding(18)
         }
+        .environment(\.colorScheme, model.gaugeOptions.look == .classic ? systemScheme : .dark)
+        .background { if model.gaugeOptions.look != .classic { GaugePanel(options: model.gaugeOptions) } }
         .onDrop(of: [.text], isTargeted: nil) { _ in dragging = nil; return false }
         .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button { showingLook = true } label: { Label("Gauge Look", systemImage: "paintpalette") }
+                    .help("Choose how the gauges look")
+                    .popover(isPresented: $showingLook, arrowEdge: .bottom) {
+                        GaugeLookView().padding(18).frame(width: 520)
+                    }
+            }
             ToolbarItem(placement: .automatic) {
                 Button {
                     model.resetExtremes()

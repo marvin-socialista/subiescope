@@ -2,10 +2,17 @@ import { useState } from '../../vendor/preact-htm.js';
 import { send, useSlice } from '../bridge.js';
 import { html, cls, Icon, Button, Spinner, Menu, MenuButton, PickerSheet, ToolbarButton, useToolbar } from '../ui.js';
 import { ArcGauge, LinearGauge, Sparkline, SwitchPill, ValueText } from '../gauges.js';
+import { Dial, DialMaterials, GaugeLookButton, ShiftLights, useGaugePanel } from '../dials.js';
 
 const styles = [['dial', 'Dial', 'gauge'], ['digital', 'Digital', 'hash'], ['bar', 'Bar', 'chart-bar'], ['graph', 'Graph', 'chart-line']];
 const sizes = [['small', 'Small'], ['wide', 'Wide'], ['large', 'Large']];
 const nothing = { value: null, text: '–', min: '–', max: '–', lowText: '', highText: '', low: 0, high: 100, peakLow: null, peakHigh: null, tint: 'accent', history: null };
+
+/** A realistic dial fills its tile. The lowest and highest value stand in the corners it leaves free. */
+function DialTile({ tile, gauge, dial, peaks, sweeps }) {
+  return html`<${Dial} dial=${dial} gauge=${gauge} peaks=${peaks} sweeps=${sweeps} />
+    <span class="tile-corner low">${'min\n' + gauge.min}</span><span class="tile-corner high">${'max\n' + gauge.max}</span>`;
+}
 
 /** One gauge. `gauge` holds its live numbers (see DashboardLive in the app). */
 function Tile({ tile, gauge }) {
@@ -113,31 +120,41 @@ export function Dashboard() {
   const dashboard = useSlice('dashboard');
   const live = useSlice('dashboard.live');
   const parameters = useSlice('parameters');
+  const dials = useSlice('gauges.dials') || {};
+  const sweeps = useSlice('gauges.sweeps') || 0;
+  const panel = useGaugePanel();
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(null);
   const [dragging, setDragging] = useState(null);
   const [target, setTarget] = useState(null);
-  useToolbar(html`<${ToolbarButton} icon="rotate-ccw" title="Reset the min/max markers" onClick=${() => send('dashboard.resetPeaks')} />`);
+  useToolbar(html`<${GaugeLookButton} /><${ToolbarButton} icon="rotate-ccw" title="Reset the min/max markers" onClick=${() => send('dashboard.resetPeaks')} />`);
   if (!dashboard) return html`<div class="content"></div>`;
   const gauges = (live && live.gauges) || {};
   const shown = new Set(dashboard.tiles.map(tile => tile.id));
   const first = dashboard.tiles.length ? dashboard.tiles[0].id : null;
 
-  return html`<div class="content" onDragEnd=${() => { setDragging(null); setTarget(null); }}>
+  const dialOf = tile => panel.realistic && !tile.isSwitch && tile.style === 'dial' ? dials[tile.id] : null;
+
+  return html`<div class=${cls('content', panel.class)} style=${panel.style} onDragEnd=${() => { setDragging(null); setTarget(null); }}>
     <div class="dashboard">
       ${dashboard.definitionsMissing && html`<${DefinitionsBanner} dashboard=${dashboard} />`}
       ${dashboard.playingBack ? html`<${PlaybackBar} />` : !dashboard.connected && html`<${OfflineBanner} dashboard=${dashboard} />`}
       ${dashboard.pollError && html`<div class="inline-note orange"><${Icon} name="triangle-alert" />${dashboard.pollError}</div>`}
       ${dashboard.notice && html`<div class="inline-note"><${Icon} name="info" />${dashboard.notice}</div>`}
       ${dashboard.hiddenNotice && html`<div class="inline-note"><${Icon} name="eye-off" />${dashboard.hiddenNotice}</div>`}
+      <${DialMaterials} />
+      <${ShiftLights} />
       <div class="dashboard-grid">
         ${dashboard.tiles.map(tile => html`<div key=${tile.id} draggable="true"
-            class=${cls('tile', tile.size, { dragging: dragging === tile.id, target: target === tile.id && dragging && dragging !== tile.id })}
+            title=${dialOf(tile) ? tile.help + '\nDouble-click to reset min/max' : undefined}
+            onDblClick=${() => dialOf(tile) && send('dashboard.resetPeaks', { id: tile.id })}
+            class=${cls('tile', tile.size, { 'has-dial': dialOf(tile), dragging: dragging === tile.id, target: target === tile.id && dragging && dragging !== tile.id })}
             onContextMenu=${event => { event.preventDefault(); setMenu({ tile, at: { x: event.clientX, y: event.clientY } }); }}
             onDragStart=${event => { setDragging(tile.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', tile.id); }}
             onDragOver=${event => { if (dragging) { event.preventDefault(); if (target !== tile.id) setTarget(tile.id); } }}
             onDrop=${event => { event.preventDefault(); if (dragging && dragging !== tile.id) send('dashboard.move', { id: dragging, before: tile.id }); setDragging(null); setTarget(null); }}>
-          <${Tile} tile=${tile} gauge=${gauges[tile.id] || nothing} />
+          ${dialOf(tile) ? html`<${DialTile} tile=${tile} gauge=${gauges[tile.id] || nothing} dial=${dialOf(tile)} peaks=${panel.looks.options.peaks} sweeps=${sweeps} />`
+            : html`<${Tile} tile=${tile} gauge=${gauges[tile.id] || nothing} />`}
         </div>`)}
         <div class="tile tile-add" onClick=${() => setPicking(true)}>
           <${Icon} name="circle-plus" /><span>Add Gauge</span>

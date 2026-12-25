@@ -155,9 +155,10 @@ final class Bridge {
                 self?.scheduleFlush()
             }
         }
+        // Also when nothing changed: working a large slice out again is what costs time, not only sending it.
+        slice.lastSent = now
         guard let json, json != slice.lastJSON else { return }
         slice.lastJSON = json
-        slice.lastSent = now
         transmit("{\"slice\":\(Bridge.quoted(slice.name)),\"state\":\(json)}")
     }
 
