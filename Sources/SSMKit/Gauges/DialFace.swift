@@ -288,7 +288,7 @@ public struct DialFace: Encodable, Equatable, Sendable {
             needle.append(.path("M 112 97.6 L 140 98 L 140 102 L 112 102.4 Z", fill: s.needle))
             top = [.circle(100, 100, 7, "hub")]
         } else {
-            boss = [.circle(102.5, 104.5, s.cap + 1, "#000000", opacity: 0.35)]
+            boss = [.circle(101, 101.8, s.cap + 0.8, "#000000", opacity: 0.35)]
             top = [.circle(100, 100, s.cap, "hub"), .ring(s.cap - 2.5, "#ffffff", 1, opacity: 0.08)]
         }
         if !plain {

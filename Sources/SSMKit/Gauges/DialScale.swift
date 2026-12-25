@@ -153,7 +153,8 @@ public struct DialScale: Hashable, Sendable {
         var hi = range.upperBound.isFinite ? range.upperBound : 100
         if hi <= lo { hi = lo + 1 }
 
-        if unit == "rpm", hi >= 3000, key.contains("engine speed") {
+        // Before the engine has revved the range is only what was seen so far: idle. The plain engine speed needs no proof.
+        if unit == "rpm", key == "engine speed" || (hi >= 3000 && key.contains("engine speed")) {
             // The white dials of the STI run to ten, the others to nine.
             low = 0
             high = max(look == .white ? 10000 : 9000, (hi / 1000).rounded(.up) * 1000)

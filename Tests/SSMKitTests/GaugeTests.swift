@@ -12,6 +12,8 @@ import Testing
         #expect(s.high == 9000 && s.steps == 9 && s.label(9) == "9" && s.redFrom == 8000)
         #expect(scale("Engine Speed", "rpm", 0...8000, .white).high == 10000)
         #expect(scale("Engine Speed", "rpm", 0...10400).high == 11000)
+        // Only idle seen so far: still the whole scale.
+        #expect(scale("Engine Speed", "rpm", 830...870).high == 9000)
         // A small speed such as an idle correction is an ordinary value.
         #expect(scale("Idle Speed Error", "rpm", -500...500).divisor == 1)
     }

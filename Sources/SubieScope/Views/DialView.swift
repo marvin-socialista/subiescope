@@ -41,7 +41,7 @@ struct DialView: View {
                 if !face.needle.isEmpty {
                     DialPath(path: face.needleShadow).fill(.black.opacity(0.4))
                         .rotationEffect(.degrees(face.angle(fraction)))
-                        .offset(x: side * 0.012, y: side * 0.022)
+                        .offset(x: side * 0.004, y: side * 0.0075)
                         .animation(motion, value: fraction)
                     DialCanvas(items: face.boss, glow: nil).equatable()
                     DialCanvas(items: face.needle, glow: nil).equatable()

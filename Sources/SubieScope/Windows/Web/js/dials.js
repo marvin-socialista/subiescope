@@ -119,7 +119,7 @@ export function Dial({ dial, gauge, peaks, sweeps = 0 }) {
     <text x=${readout.x} y=${readout.y} font-family="Dial Barlow" font-size=${size} text-anchor=${readout.anchor} fill=${readout.color} class="dial-readout">${gauge.text}</text>
     ${peaks && html`${mark(gauge.peakLow, true)}${mark(gauge.peakHigh, false)}`}
     ${face.needle.length > 0 && html`
-      <g transform="translate(2.4 4.4)"><path d=${face.needleShadow} fill="#000" opacity=".4" class="dial-turn" style=${turn(share)} /></g>
+      <g transform="translate(0.8 1.5)"><path d=${face.needleShadow} fill="#000" opacity=".4" class="dial-turn" style=${turn(share)} /></g>
       <g dangerouslySetInnerHTML=${{ __html: art.boss }}></g>
       <g class="dial-turn" style=${turn(share)} dangerouslySetInnerHTML=${{ __html: art.needle }}></g>
       <g dangerouslySetInnerHTML=${{ __html: art.top }}></g>`}
