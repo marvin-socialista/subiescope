@@ -127,6 +127,18 @@ public enum VirtualDyno {
                        atm: withUnits(find("Atmospheric Pressure")), boost: withUnits(find("Manifold Relative Pressure")))
     }
 
+    /// Whether engine speed got to this row faster than a car in gear can manage. Even in 1st, with all
+    /// the grip there is, that is about 4,000 rpm a second. It happens when the engine speed in the log
+    /// was read a moment before the throttle, with a slipping clutch, and with wheelspin.
+    static func jumps(at i: Int, from first: Int, time: [Double], rpm: [Double]) -> Bool {
+        guard i > first else { return false }
+        // Over 0.2 s, so that a jump spread over a few quick rows counts too.
+        var j = i - 1
+        while j > first, time[i] - time[j - 1] <= 0.2 { j -= 1 }
+        let rise = rpm[i] - rpm[j]
+        return rise > 300 && rise > 5000 * (time[i] - time[j])
+    }
+
     /// Row ranges of full-throttle pulls where rpm keeps rising (at least 1.5 s, 1,500 rpm).
     public static func findPulls(in log: RecordedLog) -> [ClosedRange<Int>] {
         guard let c = columns(log) else { return [] }
@@ -134,9 +146,14 @@ public enum VirtualDyno {
         var start: Int?
         var peak = 0.0
         func close(_ end: Int) {
-            if let s = start, end > s, log.time[end] - log.time[s] >= 1.5,
-               log.values[c.rpm][end] - log.values[c.rpm][s] >= 1500 {
-                pulls.append(s...end)
+            if var s = start, end > s {
+                // A jump in the first second is not the car accelerating yet: the pull starts after it.
+                let opening = (s...end).prefix { log.time[$0] - log.time[s] <= 1 }
+                if let jump = opening.last(where: { jumps(at: $0, from: s, time: log.time, rpm: log.values[c.rpm]) }) { s = jump }
+                if log.time[end] - log.time[s] >= 1.5,
+                   log.values[c.rpm][end] - log.values[c.rpm][s] >= 1500 {
+                    pulls.append(s...end)
+                }
             }
             start = nil
         }
@@ -268,6 +285,9 @@ public enum VirtualDyno {
         }
         if dips > 1 {
             flag(.retry, "The rpm dropped during the pull. That's wheelspin, clutch slip or a lift: try a higher gear or a smoother throttle.")
+        }
+        if rows.contains(where: { jumps(at: $0, from: rows.lowerBound, time: log.time, rpm: log.values[c.rpm]) }) {
+            flag(.retry, "The rpm shot up faster than the car can accelerate. That's wheelspin, a slipping clutch or a gap in the log, and it makes the power figure far too high.")
         }
         // Wheelspin or clutch slip shows as rpm running away from road speed.
         if let (si, units) = c.speed {

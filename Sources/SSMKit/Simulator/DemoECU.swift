@@ -162,8 +162,13 @@ public final class DemoWorld: @unchecked Sendable {
         let t = rawT.truncatingRemainder(dividingBy: 45)
         let wobble = sin(rawT * 7.3) * 0.5 + sin(rawT * 2.1) * 0.5
         switch t {
-        case ..<6:
+        case ..<4:
             s.rpm = 850 + wobble * 15
+        case ..<6:
+            // Pulls away gently, so the full-throttle run starts from a rolling car.
+            let f = (t - 4) / 2
+            s.gear = 2; s.rpm = lerp(850, 2600, f); s.speed = speedFor(2600, 2) * f
+            s.throttle = 22; s.pedal = 20; s.boost = lerp(-60, -12, f); s.target = s.boost
         case ..<14:
             let f = (t - 6) / 8
             s.gear = 2; s.rpm = lerp(2600, 7100, f); s.throttle = 100; s.pedal = 100

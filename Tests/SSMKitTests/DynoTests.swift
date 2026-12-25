@@ -54,6 +54,55 @@ struct DynoTests {
         #expect(abs(peak - wholePeak) < 5, "\(peak) against \(wholePeak)")
     }
 
+    /// A 3rd gear pull from 2,600 rpm, 562 rpm a second, 10 rows a second, with room to spoil it.
+    func steadyPull(_ change: (Int, Double) -> Double) -> RecordedLog {
+        var csv = "Time (msec),Engine Speed (rpm),Throttle Opening Angle (%)\n0,850,1\n"
+        for row in 1...80 {
+            csv += "\(row * 100),\(change(row, 2600 + 56.2 * Double(row - 1))),100\n"
+        }
+        return RecordedLog.parse(csv)
+    }
+
+    @Test func leavesOutAJumpAtTheStart() throws {
+        // The throttle is already open while engine speed still shows idle, for one row and for three.
+        for stale in [1, 3] {
+            let log = steadyPull { row, rpm in row <= stale ? 850 : rpm }
+            let run = try #require(VirtualDyno.runs(log: log, settings: DynoSettings()).first)
+            #expect((run.points.first?.rpm ?? 0) >= 2600)
+            let peak = try #require(run.peakPower)
+            #expect(peak.rpm > 6000 && peak.wheelPower < 200_000, "\(peak)")
+            #expect(run.quality.verdict == .good, "\(run.quality.issues)")
+        }
+    }
+
+    @Test func aJumpHalfwayIsNotTrusted() throws {
+        let log = steadyPull { row, rpm in row > 40 ? rpm + 900 : rpm }
+        let run = try #require(VirtualDyno.runs(log: log, settings: DynoSettings()).first)
+        #expect(run.quality.verdict == .retry)
+    }
+
+    /// The demo car's own drive, with engine speed read one row before the throttle, as over OBD-II.
+    @Test func demoDriveGivesBelievablePower() throws {
+        for step in [0.05, 0.1] {
+            let world = DemoWorld()
+            var csv = "Time (msec),Engine Speed (rpm),Throttle Opening Angle (%),Vehicle Speed (km/h)\n"
+            var before = 850.0
+            for row in 0..<Int(100 / step) {
+                let v = world.sample(at: Double(row) * step)
+                csv += "\(Int(Double(row) * step * 1000)),\(before),\(v["throttle"]!),\(v["speed"]!)\n"
+                before = v["rpm"]!
+            }
+            var settings = DynoSettings()
+            settings.gear = nil
+            let runs = VirtualDyno.runs(log: RecordedLog.parse(csv), settings: settings)
+            #expect(runs.count >= 4)
+            for run in runs {
+                let peak = try #require(run.peakPower)
+                #expect(peak.rpm > 4500 && PowerUnit.ps.convert(run.crankPower(peak.wheelPower)) < 350, "\(run.id): \(peak)")
+            }
+        }
+    }
+
     @Test func tireMaths() {
         let s = DynoSettings()
         #expect(abs(s.tireDiameterM - 0.6532) < 0.001)                  // 245/40R18
