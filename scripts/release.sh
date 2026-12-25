@@ -43,7 +43,7 @@ swift test
 SIGN_IDENTITY="$SIGN_IDENTITY" STRIP_DEFINITIONS=1 scripts/build-app.sh
 
 # The definitions must not ship inside the app.
-if ls build/SubieScope.app/Contents/Resources/SubieScope_SSMKit.bundle/Definitions/*.xml >/dev/null 2>&1; then
+if [ -n "$(find build/SubieScope.app -iname "*.xml")" ]; then
   echo "RomRaider definitions found inside the app bundle; refusing to release." >&2
   exit 1
 fi

@@ -33,7 +33,8 @@ cp "$BIN/SubieScope" "$APP/Contents/MacOS/SubieScope"
 cp "$BIN/subiescope-cli" "$APP/Contents/MacOS/subiescope-cli"
 cp -R "$BIN/SubieScope_SSMKit.bundle" "$APP/Contents/Resources/"
 if [ "$STRIP_DEFINITIONS" = "1" ]; then
-  rm -f "$APP/Contents/Resources/SubieScope_SSMKit.bundle/Definitions/"*.xml
+  # Newer toolchains put a bundle's files in Contents/Resources, so look for them everywhere.
+  find "$APP" -path "*/Definitions/*.xml" -delete
 fi
 cp Assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
