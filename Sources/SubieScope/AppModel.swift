@@ -439,6 +439,18 @@ final class AppModel {
         }
     }
 
+    /// Waits for a download that is already running, or starts one. False when there are still no definitions.
+    private func definitionsArrived() async -> Bool {
+        while downloadingDefinitions { try? await Task.sleep(for: .milliseconds(100)) }
+        if definitions == nil { await downloadDefinitions() }
+        return definitions != nil
+    }
+
+    private struct DefinitionsMissing: LocalizedError {
+        let message: String?
+        var errorDescription: String? { message ?? "The parameter definitions are missing. Connect to the internet and try again." }
+    }
+
     func useBundledDefinitions() {
         UserDefaults.standard.removeObject(forKey: "customDefinitions")
         loadDefinitions()
@@ -721,6 +733,13 @@ final class AppModel {
             var throughOpenPort = isOpenPort(portID)
             isDemo = portID == Self.demoPortID
             if isDemo {
+                // The demo car learns from the definitions which values to send: without them it only sends
+                // zeros. On a first start they may still be on their way.
+                if definitions == nil {
+                    guard await definitionsArrived() else { throw DefinitionsMissing(message: definitionsError) }
+                    // Called off meanwhile, or connected by another press.
+                    guard connection == .connecting, demoECU == nil else { return }
+                }
                 let demo = try DemoECU.make(definitions: definitions)
                 demoECU = demo
                 path = demo.ecu.devicePath
